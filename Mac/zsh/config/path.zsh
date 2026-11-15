@@ -34,7 +34,8 @@ done
 
 # 按优先级前置自定义路径（目录存在才加入）
 # Antigravity CLI（agy）安装在 ~/.local/bin，由这里统一加入 PATH。
-for _pd in "$HOME/.grok/bin" "$HOME/.local/bin" \
+# Docker Desktop 用户级 CLI 路径也在这里加入，兼容非登录 shell。
+for _pd in "$HOME/.grok/bin" "$HOME/.local/bin" "$HOME/.docker/bin" \
            "$HOMEBREW_PREFIX/opt/rustup/bin" /Library/TeX/texbin; do
   [[ -d "$_pd" ]] && path=("$_pd" $path)
 done
