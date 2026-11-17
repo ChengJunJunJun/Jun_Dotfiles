@@ -40,6 +40,10 @@ for _pd in "$HOME/.grok/bin" "$HOME/.local/bin" "$HOME/.docker/bin" \
   [[ -d "$_pd" ]] && path=("$_pd" $path)
 done
 
+# 优先使用 ffmpeg-full，保留普通 ffmpeg 安装（目录存在才加入）。
+_pd="${HOMEBREW_PREFIX:-/opt/homebrew}/opt/ffmpeg-full/bin"
+[[ -d "$_pd" ]] && path=("$_pd" $path)
+
 # Node 交由 nvm 管理（在 lazy-loading.zsh 初始化）。
 # 清除旧 shell 继承的 Homebrew Node 专用路径，避免 exec zsh 后仍使用旧版本。
 path=("${(@)path:#${HOMEBREW_PREFIX}/opt/node/bin}")
