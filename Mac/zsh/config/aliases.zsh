@@ -44,8 +44,24 @@ alias update-ai='npm update -g --allow-scripts=@anthropic-ai/claude-code,hexo-ut
 alias refresh='sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder'
 
 # 系统管理
-alias s.='exec zsh'
-alias echopath='echo $PATH | tr ":" "\n" | nl'
+# 仅显式重载时退出 Conda，普通子 shell 继承父环境。
+s.() {
+  local level
+  while (( ${CONDA_SHLVL:-0} > 0 )); do
+    level=$CONDA_SHLVL
+    conda deactivate || return $?
+    (( ${CONDA_SHLVL:-0} < level )) || return 1
+  done
+  [[ -o login ]] && exec zsh -l
+  exec zsh
+}
+
+echopath() {
+  local i
+  for (( i = 1; i <= $#path; i++ )); do
+    printf '%6d  %s\n' "$i" "$path[$i]"
+  done
+}
 
 # SSH：主机/端口/用户写在 ~/.ssh/config（Host 4090 / 3090）
 alias ssh4090='ssh 4090'

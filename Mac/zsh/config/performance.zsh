@@ -20,11 +20,11 @@ unset _fd
 # 不与 SHARE_HISTORY 叠用 INC_APPEND_HISTORY，避免交错异常
 # ---------------------------------------------------------------------------
 HISTFILE="${ZSH_STATE_DIR}/history"
-HISTSIZE=100000
+HISTSIZE=120000
 SAVEHIST=100000
-setopt EXTENDED_HISTORY SHARE_HISTORY HIST_IGNORE_SPACE HIST_IGNORE_DUPS \
+setopt EXTENDED_HISTORY SHARE_HISTORY HIST_IGNORE_SPACE \
        HIST_IGNORE_ALL_DUPS HIST_SAVE_NO_DUPS HIST_EXPIRE_DUPS_FIRST \
-       HIST_VERIFY HIST_REDUCE_BLANKS APPEND_HISTORY
+       HIST_VERIFY HIST_REDUCE_BLANKS
 
 # AUTO_CD 目录名即 cd／# 注释／扩展 glob／管道返回失败状态／静音／词中补全／补全后到词尾
 setopt AUTO_CD INTERACTIVE_COMMENTS EXTENDED_GLOB PIPE_FAIL NO_BEEP \
@@ -60,14 +60,26 @@ zstyle ':completion:*:messages' format '%d'
 zstyle ':completion:*:warnings' format '%F{red}No matches for: %d%f'
 zstyle ':completion:*:corrections' format '%B%d (errors: %e)%b'
 
-# 安全的 compinit：文件缺失或超过 24h 时全量重建，否则 -C 跳过检查。
-# 末尾编译成 .zwc：实测 compinit -C 由 12.8ms 降到 5.8ms。
+# 并发启动时只发布完整的编译缓存。
+_zsh_compile_cache() {
+  local tmp="$1.$$.zwc"
+  [[ "$1.zwc" -nt "$1" ]] && return 0
+  zcompile -R "$tmp" "$1" && mv -f "$tmp" "$1.zwc"
+}
+
 _zsh_run_compinit() {
   autoload -Uz compinit
-  if [[ ! -f "$ZSH_COMPDUMP" || -n "$ZSH_COMPDUMP"(#qN.mh+24) ]]; then
-    compinit -d "$ZSH_COMPDUMP"
+  if [[ $1 == --refresh || ! -s $ZSH_COMPDUMP || -n "$ZSH_COMPDUMP"(#qN.mh+24) ]]; then
+    # 用新文件强制完整扫描，否则文件总数不变时 compinit 会沿用旧缓存。
+    local tmp="$ZSH_COMPDUMP.$$"
+    compinit -d "$tmp" || return 1
+    typeset -g _comp_dumpfile="$ZSH_COMPDUMP"
+    [[ -s $tmp ]] && mv -f "$tmp" "$ZSH_COMPDUMP" || return 1
   else
-    compinit -C -d "$ZSH_COMPDUMP"
+    compinit -C -d "$ZSH_COMPDUMP" || return 1
   fi
-  [[ "$ZSH_COMPDUMP.zwc" -nt "$ZSH_COMPDUMP" ]] || zcompile -R "$ZSH_COMPDUMP" 2>/dev/null
+  _zsh_compile_cache "$ZSH_COMPDUMP"
 }
+
+# 重新扫描并更新当前会话的补全。
+refresh-completions() { _zsh_run_compinit --refresh }

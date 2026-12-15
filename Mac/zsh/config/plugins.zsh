@@ -12,16 +12,30 @@ _sb="$HOMEBREW_PREFIX/bin/starship"
 if [[ -n "$_sb" ]]; then
   _sc="$ZSH_CACHE_DIR/starship.zsh"
   if [[ ! -s "$_sc" || "$_sb" -nt "$_sc" ]]; then
-    "$_sb" init zsh >| "$_sc"
-    zcompile -R "$_sc" 2>/dev/null
+    # 生成失败时保留旧缓存，并发启动也不会读到半个脚本。
+    _tmp="$_sc.$$.tmp"
+    if "$_sb" init zsh >| "$_tmp" && [[ -s "$_tmp" ]] && mv -f "$_tmp" "$_sc"; then
+      _zsh_compile_cache "$_sc"
+    else
+      rm -f "$_tmp"
+    fi
+    unset _tmp
   fi
-  source "$_sc"
+  [[ -s "$_sc" ]] && source "$_sc"
 else
   print -u2 "⚠️  Starship not found. Install with: brew install starship"
 fi
 unset _sb _sc
 
 [[ -o interactive ]] || return 0
+
+# Zoxide：保留原生 cd，用 z / zi 智能跳转。
+# 排进 zdefer 而非直接 eval——zoxide 的 compdef 需要 compinit 已跑完才生效。
+if [[ -x "$HOMEBREW_PREFIX/bin/zoxide" ]] || (( ${+commands[zoxide]} )); then
+  zdefer 'eval "$(zoxide init zsh)"'
+else
+  print -u2 "⚠️  Zoxide not found. Install with: brew install zoxide"
+fi
 
 # ---------------------------------------------------------------------------
 # 首个提示符画出后统一加载重量级组件

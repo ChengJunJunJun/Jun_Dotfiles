@@ -4,7 +4,7 @@
 
 export TERM="${TERM:-xterm-256color}"
 export EDITOR='nvim' VISUAL='nvim'
-export LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8
+export LANG="${LANG:-en_US.UTF-8}"
 
 # macOS 颜色：BSD ls + zsh 补全（GNU 风格 LS_COLORS）
 export CLICOLOR=1
