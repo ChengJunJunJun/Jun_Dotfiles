@@ -1,22 +1,9 @@
 model_reasoning_effort = "medium"
 
-approval_policy = "on-request"
-approvals_reviewer = "auto_review"
-
-default_permissions = "default"
 service_tier = "priority"
 model = "gpt-6.3-astra"
 
 notify = ["/Users/cj/.codex/computer-use/Codex Computer Use.app/Contents/SharedSupport/SkyComputerUseClient.app/Contents/MacOS/SkyComputerUseClient", "turn-ended"]
-
-[permissions.default.filesystem]
-":workspace" = "write"
-
-[permissions.default.network]
-enabled = true
-
-[features]
-network_proxy = true
 
 [tui]
 alternate_screen = "always"
@@ -32,9 +19,6 @@ source = "/Users/cj/.codex/.tmp/bundled-marketplaces/openai-bundled"
 enabled = true
 
 [plugins."unified-computer-use@openai-bundled"]
-enabled = true
-
-[plugins."chrome@openai-bundled"]
 enabled = true
 
 [plugins."computer-use@openai-bundled"]

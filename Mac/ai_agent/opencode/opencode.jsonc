@@ -4,5 +4,21 @@
     "title": {
       "model": "openai/gpt-6-luna-fast#low"
     }
+  },
+  "mcp": {
+    "servers": {
+      "browse": {
+        "type": "local",
+        "command": [
+          "/Users/cj/.local/bin/browse",
+          "mcp"
+        ],
+        "cwd": "/Users/cj",
+        "pool": true,
+        "environment": {
+          "OPENCODE_BROWSER_RUNTIME": "auto-update"
+        }
+      }
+    }
   }
 }
