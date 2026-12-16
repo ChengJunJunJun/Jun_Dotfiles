@@ -1,0 +1,72 @@
+{
+  "env": {},
+  "permissions": {
+    "deny": [
+      "Edit(~/.ssh/**)",
+      "Edit(~/.claude.json)",
+      "Edit(~/.claude/.credentials.json)",
+      "Edit(~/Jun_Dotfiles/Mac/ai_agent/**)"
+    ],
+    "defaultMode": "auto"
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/bin/zsh -f ~/.claude/hooks/check-skills.zsh"
+          }
+        ]
+      }
+    ]
+  },
+  "statusLine": {
+    "type": "command",
+    "command": "~/.claude/statusline.sh"
+  },
+  "enabledPlugins": {
+    "cc-plugin-agents-md@builtin": false,
+    "cc-plugin-easel@builtin": false,
+    "cc-plugin-plugin-authoring@builtin": false,
+    "cc-plugin-privacy@builtin": false,
+    "cc-plugin-telemetry@builtin": false,
+    "cc-plugin-verbs@builtin": false
+  },
+  "extraKnownMarketplaces": {
+    "anthropic-agent-skills": {
+      "source": {
+        "source": "github",
+        "repo": "anthropics/skills"
+      }
+    }
+  },
+  "sandbox": {
+    "enabled": true,
+    "failIfUnavailable": true,
+    "network": {
+      "allowUnixSockets": [
+        "~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock"
+      ],
+      "allowedDomains": [
+        "github.com",
+        "*.github.com"
+      ]
+    },
+    "filesystem": {
+      "allowRead": [
+        "~/.ssh"
+      ]
+    }
+  },
+  "modelSettings": {
+    "claude-opus-5": {
+      "effortLevel": "medium"
+    },
+    "claude-opus-5-5": {
+      "effortLevel": "medium"
+    }
+  },
+  "tui": "fullscreen",
+  "theme": "auto"
+}
