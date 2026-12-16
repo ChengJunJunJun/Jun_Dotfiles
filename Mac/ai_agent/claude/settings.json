@@ -68,5 +68,6 @@
     }
   },
   "tui": "fullscreen",
-  "theme": "auto"
+  "theme": "auto",
+  "cleanupPeriodDays": 7
 }
