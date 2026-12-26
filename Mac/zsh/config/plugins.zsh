@@ -5,31 +5,45 @@
 # 插件由 Homebrew 提供，更新随 up() 里的 brew upgrade 一起走。
 # =============================================================================
 
-# Starship：缓存 init 输出并编译成 .zwc
-# （starship init zsh 子进程 5.4ms；source 未编译的输出 13.7ms → 编译后 10.3ms）
-# 在 Kaku（含其中的 tmux）里由 kaku.zsh 负责初始化 starship，这里跳过以免重复
-_sb="$HOMEBREW_PREFIX/bin/starship"
-[[ -x "$_sb" ]] || _sb="${commands[starship]}"
-if [[ -r "$HOME/.config/kaku/zsh/kaku.zsh" ]] &&
-   [[ "${TERM_PROGRAM:-}" == Kaku || ( -n "${TMUX:-}" && -n "${KAKU_SESSION:-}" ) ]]; then
-  :
-elif [[ -n "$_sb" ]]; then
-  _sc="$ZSH_CACHE_DIR/starship.zsh"
-  if [[ ! -s "$_sc" || "$_sb" -nt "$_sc" ]]; then
-    # 生成失败时保留旧缓存，并发启动也不会读到半个脚本。
-    _tmp="$_sc.$$.tmp"
-    if "$_sb" init zsh >| "$_tmp" && [[ -s "$_tmp" ]] && mv -f "$_tmp" "$_sc"; then
-      _zsh_compile_cache "$_sc"
-    else
-      rm -f "$_tmp"
-    fi
-    unset _tmp
+# Starship：缓存 init 输出并编译成 .zwc。所有终端（含 Kaku）都走这里，
+# kaku.zsh 自带的 starship 初始化在 .zshrc 中被跳过。
+# 生成缓存时顺带消掉两处子进程：
+#   PROMPT2="$(starship prompt --continuation)" 每次启动都 fork（约 10ms），
+#     续行提示符只取决于配置，直接把结果写死；
+#   未配置 right_format 时右提示符恒为空，RPROMPT 却在每次画提示符时多跑一次 starship，置空。
+# starship 升级或 starship.toml 改动后自动重建。
+() {
+  local sb="$HOMEBREW_PREFIX/bin/starship"
+  [[ -x $sb ]] || sb=${commands[starship]}
+  if [[ -z $sb ]]; then
+    print -u2 "⚠️  Starship not found. Install with: brew install starship"
+    return
   fi
-  [[ -s "$_sc" ]] && source "$_sc"
-else
-  print -u2 "⚠️  Starship not found. Install with: brew install starship"
-fi
-unset _sb _sc
+  # 缓存格式变了就换文件名，旧缓存不会被误用
+  local sc="$ZSH_CACHE_DIR/starship-v2.zsh" cfg="${STARSHIP_CONFIG:-$HOME/.config/starship.toml}"
+  if [[ ! -s $sc || $sb -nt $sc || $cfg -nt $sc ]]; then
+    # 先写临时文件再改名：生成失败时保留旧缓存，并发启动也不会读到半个脚本
+    local tmp="$sc.$$.tmp" init p2 line right=0
+    local -a out
+    [[ -r $cfg && $'\n'$(<$cfg) == *$'\n'right_format* ]] && right=1
+    if init=$("$sb" init zsh --print-full-init) && [[ -n $init ]] &&
+       p2=$("$sb" prompt --continuation); then
+      for line in "${(@ps:\n:)init}"; do   # 不用 (f)：它会丢掉空行
+        case $line in
+          ('PROMPT2="$('*'prompt --continuation)"') line="PROMPT2=${(qq)p2}" ;;
+          ("RPROMPT='\$("*'prompt --right'*) (( right )) || line="RPROMPT=''" ;;
+        esac
+        out+=("$line")
+      done
+      if print -rl -- "${out[@]}" >| $tmp && mv -f $tmp $sc; then
+        _zsh_compile_cache $sc
+      else
+        rm -f $tmp
+      fi
+    fi
+  fi
+  [[ -s $sc ]] && source $sc
+}
 
 [[ -o interactive ]] || return 0
 
@@ -56,6 +70,9 @@ _zsh_defer_run() {
            "$HOMEBREW_PREFIX/share/zsh-history-substring-search/zsh-history-substring-search.zsh"; do
     [[ -r "$f" ]] && source "$f"
   done
+
+  # Kaku 集成（定义在 .zshrc）：要在 fzf 之前——fzf 会把 Kaku 的 Smart Tab 记为 Tab 的回退
+  (( ${+functions[_kaku_init]} )) && { _kaku_init; unfunction _kaku_init }
 
   for f in "${_zsh_defer_cmds[@]}"; do eval "$f"; done   # fzf / zoxide
   unset _zsh_defer_cmds

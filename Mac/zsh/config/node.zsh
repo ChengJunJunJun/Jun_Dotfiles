@@ -3,10 +3,17 @@
 [[ -s "$HOMEBREW_PREFIX/opt/nvm/nvm.sh" ]] || return 0
 
 () {
-  local version bin root
+  local version bin root dir
   local -a candidates
-  if [[ ${commands[node]} == "$NVM_DIR"/versions/node/*/bin/node ]]; then
-    bin=${commands[node]:h}
+  # 逐个目录找 PATH 里排第一的 node，判断是否来自 nvm（例如从父 shell 继承了 PATH）。
+  # 不用 ${commands[node]}：访问 $commands 会把整个 PATH 建成哈希表，约 4ms。
+  for dir in $path; do
+    [[ -x $dir/node ]] || continue
+    [[ $dir == "$NVM_DIR"/versions/node/*/bin ]] && bin=$dir
+    break
+  done
+  if [[ -n $bin ]]; then
+    :
   elif [[ -r "$NVM_DIR/alias/default" && -z ${NVM_ONLY:-} ]]; then
     version=$(<"$NVM_DIR/alias/default")
     case $version in

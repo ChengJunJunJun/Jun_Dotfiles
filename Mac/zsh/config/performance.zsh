@@ -35,30 +35,34 @@ _set_cursor() { print -n '\e[5 q' }
 precmd_functions=(${precmd_functions:#_set_cursor} _set_cursor)
 
 # ---------------------------------------------------------------------------
-# 补全样式
+# 补全样式：只在补全系统初始化时设置（由 _zsh_run_compinit 调用）。
+# zstyle 来自 zsh/zutil 模块，首次使用要加载它（实测约 5ms）；补全前用不到，
+# 放到首个提示符之后，不占启动时间。
 # ---------------------------------------------------------------------------
-zstyle ':completion:*' matcher-list 'm:{[:lower:][:upper:]}={[:upper:][:lower:]}' 'r:|=*' 'l:|=* r:|=*'
-zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
-zstyle ':completion:*' completer _complete _match _approximate
-zstyle ':completion:*' cache-path "$ZSH_CACHE_DIR"
-zstyle ':completion:*' menu select
-zstyle ':completion:*' use-cache on
-zstyle ':completion:*' rehash true
-zstyle ':completion:*' group-name ''
-zstyle ':completion:*' special-dirs false
-zstyle ':completion:*' squeeze-slashes true
-zstyle ':completion:*' verbose yes
-zstyle ':completion:*:match:*' original only
-zstyle ':completion:*:approximate:*' max-errors 1 numeric
-zstyle ':completion:*:cd:*' ignore-parents parent pwd
-zstyle ':completion:*:history-words' stop yes
-zstyle ':completion:*:history-words' remove-all-dups yes
-zstyle ':completion:*:history-words' list false
-zstyle ':completion:*:history-words' menu yes
-zstyle ':completion:*:descriptions' format '%F{yellow}-- %d --%f'
-zstyle ':completion:*:messages' format '%d'
-zstyle ':completion:*:warnings' format '%F{red}No matches for: %d%f'
-zstyle ':completion:*:corrections' format '%B%d (errors: %e)%b'
+_zsh_completion_styles() {
+  zstyle ':completion:*' matcher-list 'm:{[:lower:][:upper:]}={[:upper:][:lower:]}' 'r:|=*' 'l:|=* r:|=*'
+  zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
+  zstyle ':completion:*' completer _complete _match _approximate
+  zstyle ':completion:*' cache-path "$ZSH_CACHE_DIR"
+  zstyle ':completion:*' menu select
+  zstyle ':completion:*' use-cache on
+  zstyle ':completion:*' rehash true
+  zstyle ':completion:*' group-name ''
+  zstyle ':completion:*' special-dirs false
+  zstyle ':completion:*' squeeze-slashes true
+  zstyle ':completion:*' verbose yes
+  zstyle ':completion:*:match:*' original only
+  zstyle ':completion:*:approximate:*' max-errors 1 numeric
+  zstyle ':completion:*:cd:*' ignore-parents parent pwd
+  zstyle ':completion:*:history-words' stop yes
+  zstyle ':completion:*:history-words' remove-all-dups yes
+  zstyle ':completion:*:history-words' list false
+  zstyle ':completion:*:history-words' menu yes
+  zstyle ':completion:*:descriptions' format '%F{yellow}-- %d --%f'
+  zstyle ':completion:*:messages' format '%d'
+  zstyle ':completion:*:warnings' format '%F{red}No matches for: %d%f'
+  zstyle ':completion:*:corrections' format '%B%d (errors: %e)%b'
+}
 
 # 并发启动时只发布完整的编译缓存。
 _zsh_compile_cache() {
@@ -68,6 +72,7 @@ _zsh_compile_cache() {
 }
 
 _zsh_run_compinit() {
+  _zsh_completion_styles
   autoload -Uz compinit
   if [[ $1 == --refresh || ! -s $ZSH_COMPDUMP || -n "$ZSH_COMPDUMP"(#qN.mh+24) ]]; then
     # 用新文件强制完整扫描，否则文件总数不变时 compinit 会沿用旧缓存。
