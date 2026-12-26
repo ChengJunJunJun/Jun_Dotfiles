@@ -7,9 +7,13 @@
 
 # Starship：缓存 init 输出并编译成 .zwc
 # （starship init zsh 子进程 5.4ms；source 未编译的输出 13.7ms → 编译后 10.3ms）
+# 在 Kaku（含其中的 tmux）里由 kaku.zsh 负责初始化 starship，这里跳过以免重复
 _sb="$HOMEBREW_PREFIX/bin/starship"
 [[ -x "$_sb" ]] || _sb="${commands[starship]}"
-if [[ -n "$_sb" ]]; then
+if [[ -r "$HOME/.config/kaku/zsh/kaku.zsh" ]] &&
+   [[ "${TERM_PROGRAM:-}" == Kaku || ( -n "${TMUX:-}" && -n "${KAKU_SESSION:-}" ) ]]; then
+  :
+elif [[ -n "$_sb" ]]; then
   _sc="$ZSH_CACHE_DIR/starship.zsh"
   if [[ ! -s "$_sc" || "$_sb" -nt "$_sc" ]]; then
     # 生成失败时保留旧缓存，并发启动也不会读到半个脚本。

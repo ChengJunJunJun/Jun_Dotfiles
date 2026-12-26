@@ -31,3 +31,22 @@ for _mod in path environment performance keybindings aliases node fzf lazy-loadi
   fi
 done
 unset _mod ZSH_BASE_DIR
+
+# Kaku 集成：保留它的终端功能（Smart Tab、AI 修复、选区快捷键、语义提示区），
+# 但不让它重复加载插件。kaku.zsh 在此同步检测插件是否存在，而本配置的
+# compinit / autosuggestions / fast-syntax-highlighting / zoxide 要到首个提示符后才加载，
+# 所以先放临时占位让检测通过，source 完立即移除，真实插件稍后照常加载。
+_kaku_stubs=()
+for _f in compinit _zsh_autosuggest_start _zsh_highlight __zoxide_z; do
+  (( ${+functions[$_f]} )) || { functions[$_f]=':'; _kaku_stubs+=$_f; }
+done
+unset _f
+
+[[ ":$PATH:" != *":$HOME/.config/kaku/zsh/bin:"* ]] && export PATH="$HOME/.config/kaku/zsh/bin:$PATH" # Kaku PATH Integration
+[[ -f "$HOME/.config/kaku/zsh/kaku.zsh" ]] && source "$HOME/.config/kaku/zsh/kaku.zsh" # Kaku Shell Integration
+
+# 撤掉占位；恢复被 kaku.zsh 覆盖的个人设置
+(( ${#_kaku_stubs} )) && unfunction $_kaku_stubs
+unset _kaku_stubs
+export LSCOLORS='ExGxBxDxCxEgEdxbxgxcxd'
+alias ll='ls -alF' la='ls -A' l='ls -CF' ...='cd ../..'
