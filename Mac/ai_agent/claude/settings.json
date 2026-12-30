@@ -1,4 +1,5 @@
 {
+  "cleanupPeriodDays": 7,
   "env": {},
   "permissions": {
     "deny": [
@@ -45,12 +46,12 @@
     "enabled": true,
     "failIfUnavailable": true,
     "network": {
-      "allowUnixSockets": [
-        "~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock"
-      ],
       "allowedDomains": [
         "github.com",
         "*.github.com"
+      ],
+      "allowUnixSockets": [
+        "~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock"
       ]
     },
     "filesystem": {
@@ -64,10 +65,12 @@
       "effortLevel": "medium"
     },
     "claude-opus-5-5": {
-      "effortLevel": "medium"
+      "effortLevel": "high"
+    },
+    "claude-opus-5-6": {
+      "effortLevel": "low"
     }
   },
   "tui": "fullscreen",
-  "theme": "auto",
-  "cleanupPeriodDays": 7
+  "theme": "auto"
 }
