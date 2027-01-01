@@ -4,7 +4,6 @@
 
 # Neovim Lazy 插件管理器生成的锁定文件
 Mac/config/nvim/lazy-lock.json
-Linux/config/nvim/lazy-lock.json
 
 # Neovim 数据目录（如果存在）
 Mac/config/nvim/plugin/
@@ -54,7 +53,6 @@ Mac/config/nvim/.luarc.json
 Mac/tmux/plugins/**/.git/
 Mac/tmux/plugins/**/tests/
 Mac/tmux/plugins/**/docs/
-Linux/tmux/plugins
 
 # =============================================================================
 # Yazi 第三方包和依赖
