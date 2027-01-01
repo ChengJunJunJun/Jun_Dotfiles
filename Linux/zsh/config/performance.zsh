@@ -1,54 +1,32 @@
-# =============================================================================
-# 基础性能 / 历史 / 行为选项（compinit 由 plugins 触发）
-# =============================================================================
+# 历史 / 行为选项 / 补全（compinit 由 plugins.zsh 在首个提示符之后调用）
 
-# 确保缓存与状态目录存在
-mkdir -p "${ZSH_CACHE_DIR}" "${ZSH_STATE_DIR}" 2>/dev/null
+[[ -d "$ZSH_CACHE_DIR" && -d "$ZSH_STATE_DIR" ]] || mkdir -p "$ZSH_CACHE_DIR" "$ZSH_STATE_DIR"
 
-# 补全目录必须在 compinit 之前进入 fpath
 typeset -gU fpath
-for _site in \
-  "$HOME/.local/share/zsh/site-functions" \
-  /usr/local/share/zsh/site-functions \
-  /usr/share/zsh/vendor-completions; do
-  [[ -d "$_site" ]] && fpath=("$_site" $fpath)
-done
-unset _site
+fpath=("$HOME/.local/share/zsh/site-functions"(N-/) "$HOME/.grok/completions/zsh"(N-/) $fpath)
 
-if [[ -d "$HOME/.grok/completions/zsh" ]]; then
-  fpath=("$HOME/.grok/completions/zsh" $fpath)
-fi
-
-# 历史记录（XDG state）
-HISTFILE="${ZSH_STATE_DIR}/history"
-HISTSIZE=100000
+HISTFILE="$ZSH_STATE_DIR/history"
+HISTSIZE=120000
 SAVEHIST=100000
+setopt EXTENDED_HISTORY SHARE_HISTORY HIST_IGNORE_SPACE HIST_IGNORE_ALL_DUPS \
+       HIST_SAVE_NO_DUPS HIST_EXPIRE_DUPS_FIRST HIST_VERIFY HIST_REDUCE_BLANKS
+setopt AUTO_CD INTERACTIVE_COMMENTS EXTENDED_GLOB PIPE_FAIL NO_BEEP COMPLETE_IN_WORD ALWAYS_TO_END
 
-setopt EXTENDED_HISTORY
-setopt SHARE_HISTORY
-setopt HIST_IGNORE_SPACE
-setopt HIST_IGNORE_DUPS
-setopt HIST_IGNORE_ALL_DUPS
-setopt HIST_SAVE_NO_DUPS
-setopt HIST_EXPIRE_DUPS_FIRST
-setopt HIST_VERIFY
-setopt HIST_REDUCE_BLANKS
-setopt APPEND_HISTORY
+_zsh_run_compinit() {
+  zstyle ':completion:*' matcher-list 'm:{[:lower:][:upper:]}={[:upper:][:lower:]}' 'r:|=*' 'l:|=* r:|=*'
+  zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
+  zstyle ':completion:*' menu select
+  zstyle ':completion:*' rehash true
+  zstyle ':completion:*' special-dirs false
+  zstyle ':completion:*' squeeze-slashes true
+  zstyle ':completion:*' use-cache on
+  zstyle ':completion:*' cache-path "$ZSH_CACHE_DIR"
 
-# 不与 SHARE_HISTORY 叠用 INC_APPEND_HISTORY，避免多会话记录交错
-
-# 常用交互选项
-setopt AUTO_CD
-setopt INTERACTIVE_COMMENTS
-setopt EXTENDED_GLOB
-setopt PIPE_FAIL
-setopt NO_BEEP
-setopt COMPLETE_IN_WORD
-setopt ALWAYS_TO_END
-
-# 光标：竖线（beam）
-_set_cursor() {
-  print -n '\e[5 q'
+  autoload -Uz compinit
+  # 每天完整扫描一次，其余时间直接用缓存
+  if [[ ! -s $ZSH_COMPDUMP || -n "$ZSH_COMPDUMP"(#qN.mh+24) ]]; then
+    compinit -d "$ZSH_COMPDUMP" && touch "$ZSH_COMPDUMP"
+  else
+    compinit -C -d "$ZSH_COMPDUMP"
+  fi
 }
-precmd_functions=(${precmd_functions:#_set_cursor})
-precmd_functions+=(_set_cursor)

@@ -2,30 +2,23 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
-DOTFILES_ROOT="$(cd -- "$SCRIPT_DIR/../.." && pwd -P)"
 ZSHRC_TARGET="$SCRIPT_DIR/.zshrc"
 ZSHRC_LINK="$HOME/.zshrc"
-STARSHIP_TARGET="$DOTFILES_ROOT/Linux/config/starship.toml"
-STARSHIP_LINK="$HOME/.config/starship.toml"
-ZINIT_HOME="$HOME/.local/share/zinit"
-ZINIT_REPO="$ZINIT_HOME/zinit.git"
+ZSHENV_TARGET="$SCRIPT_DIR/.zshenv"
+ZSHENV_LINK="$HOME/.zshenv"
 TIMESTAMP="$(date +%Y%m%d%H%M%S)"
 
 SKIP_PACKAGES=0
-SKIP_ZINIT=0
 SKIP_CHSH=0
 
 usage() {
-  printf 'Usage: %s [--skip-packages] [--skip-zinit] [--skip-chsh]\n' "$0"
+  printf 'Usage: %s [--skip-packages] [--skip-chsh]\n' "$0"
 }
 
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --skip-packages)
       SKIP_PACKAGES=1
-      ;;
-    --skip-zinit)
-      SKIP_ZINIT=1
       ;;
     --skip-chsh)
       SKIP_CHSH=1
@@ -54,7 +47,10 @@ run_as_root() {
 }
 
 install_packages() {
-  local packages=(zsh git curl ca-certificates fd-find ripgrep)
+  local packages=(
+    zsh zsh-autosuggestions zsh-syntax-highlighting
+    fzf zoxide fd-find ripgrep
+  )
   local missing=()
   local package
 
@@ -140,37 +136,6 @@ ensure_link() {
   printf 'Created link: %s -> %s\n' "$link_path" "$target_path"
 }
 
-ensure_fd_command() {
-  local fdfind_path
-
-  if command -v fdfind >/dev/null 2>&1; then
-    fdfind_path="$(command -v fdfind)"
-    ensure_link "$fdfind_path" "$HOME/.local/bin/fd"
-  elif command -v fd >/dev/null 2>&1; then
-    printf 'fd command already available: %s\n' "$(command -v fd)"
-  else
-    printf 'fd is unavailable. Run without --skip-packages to install fd-find.\n' >&2
-  fi
-}
-
-install_zinit() {
-  mkdir -p "$ZINIT_HOME"
-
-  if [ -d "$ZINIT_REPO/.git" ]; then
-    printf 'Zinit already installed: %s\n' "$ZINIT_REPO"
-  elif [ -e "$ZINIT_REPO" ]; then
-    printf 'Zinit path exists but is not a git repository: %s\n' "$ZINIT_REPO" >&2
-    exit 1
-  else
-    git clone https://github.com/zdharma-continuum/zinit.git "$ZINIT_REPO"
-  fi
-
-  if [ -L "$ZINIT_HOME/zinit.zsh" ]; then
-    rm "$ZINIT_HOME/zinit.zsh"
-    printf 'Removed legacy zinit entry symlink: %s\n' "$ZINIT_HOME/zinit.zsh"
-  fi
-}
-
 change_default_shell() {
   local zsh_path
   local current_shell
@@ -204,12 +169,7 @@ main() {
   fi
 
   ensure_link "$ZSHRC_TARGET" "$ZSHRC_LINK"
-  ensure_link "$STARSHIP_TARGET" "$STARSHIP_LINK"
-  ensure_fd_command
-
-  if [ "$SKIP_ZINIT" -eq 0 ]; then
-    install_zinit
-  fi
+  ensure_link "$ZSHENV_TARGET" "$ZSHENV_LINK"
 
   change_default_shell
 
